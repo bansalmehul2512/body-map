@@ -7,6 +7,10 @@ Independent project, not made or endorsed by Hevy. Not medical advice.
 - **Tap a muscle** for its sets per week, the change from the period before, the trend since your first workout and the exercises behind it.
 - **Choose a period:** 4 weeks, 3 months, 12 months or all time.
 - **Play history** to watch your training change month by month.
+- **Compare** with the period before or a year earlier: two bodies side by side.
+- **Days since trained** recolours the body to show what you have left longest.
+- **Weekly targets** for any muscle, marked in the list.
+- **Save a picture** to keep or share. It is made in your browser and has no name on it.
 
 It only reads. There is no code that changes anything in Hevy.
 
@@ -31,7 +35,9 @@ Each person sees only their own account. **Disconnect** deletes their sign-in an
 
 - A working set gives 1 to the muscle the exercise targets and ½ to each muscle Hevy lists as helping. Warm-ups are left out.
 - Cardio and full-body exercises have no single muscle, so they count in the totals but not on the body.
-- The colour scale is the same for every period and every person: six steps of 3 sets, from 0 to 15 and over.
+- The colour scales are the same for every period and every person: sets go up in steps of 3 to 15 and over, days since trained in steps to 90 and over.
+- Days since trained counts any set, including helping ones.
+- "A year earlier" is exactly 52 weeks before, so the weekdays match. For a single month it is the same month last year.
 - A period shorter than a week counts as a week.
 - It measures how much you train a muscle, not how strong or big it is. The figure is a general shape, not your measurements.
 
@@ -42,7 +48,7 @@ There is no database.
 | Where | What |
 |---|---|
 | Server | Your sign-in, in memory while you use it. Workouts pass through and are not saved |
-| Your browser | The sign-in, encrypted in a cookie, and a reduced history: dates, exercises and set counts |
+| Your browser | The sign-in, encrypted in a cookie, a reduced history (dates, exercises and set counts) and your targets. The history goes when the sign-in ends, and Disconnect deletes everything |
 
 Weights, notes and workout names are dropped on the server and never reach the page.
 

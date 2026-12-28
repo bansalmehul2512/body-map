@@ -3,7 +3,7 @@ export function createFigure(canvas, mesh, { dark, onHover, onPick }) {
   const M = mesh.muscles.length;
   const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer;
   const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true });
-  let angle = 0.45, target = null, spin = !matchMedia('(prefers-reduced-motion: reduce)').matches, queued = false, fresh = true, hot = 0, picked = 0, tints = new Float32Array(M * 3), goal = new Float32Array(M * 3), G;
+  let angle = 0.45, target = null, spin = !matchMedia('(prefers-reduced-motion: reduce)').matches, queued = false, fresh = true, hot = 0, picked = 0, pair = false, tints = new Float32Array(M * 6), goal = new Float32Array(M * 6), G;
   function setup() {
     const vs = `attribute vec3 p,n;attribute float tag,ao;uniform mat4 view;uniform mat3 rot;uniform float side;uniform vec3 tint[${M}];uniform float glow[${M}];uniform float ids;varying vec3 N,C;varying float A,L;
     void main(){vec3 q=p*vec3(side,1.,1.)*2.047938,m=n*vec3(side,1.,1.);int t=int(tag+.5);N=rot*m;A=ao;C=ids>.5?vec3(tag/255.,0.,0.):tint[t];L=glow[t];gl_Position=view*vec4(q,1.);}`;
@@ -21,15 +21,19 @@ export function createFigure(canvas, mesh, { dark, onHover, onPick }) {
     G = { count: index.length, u: Object.fromEntries(['view', 'rot', 'side', 'tint', 'glow', 'ids', 'night'].map((k) => [k, gl.getUniformLocation(p, k)])), fb, tex, rb };
   }
   function render(ids) {
-    const w = canvas.width, h = canvas.height, c = Math.cos(angle), s = Math.sin(angle);
-    const f = 1 / Math.tan(0.17), dist = Math.max(5.7, 3.55 * (h / w) * 1.02), near = 1, far = 20, a = (far + near) / (near - far), b = (2 * far * near) / (near - far), cy = 0.885;
+    const w = pair ? canvas.width >> 1 : canvas.width, h = canvas.height, c = Math.cos(angle), s = Math.sin(angle);
+    const f = 1 / Math.tan(0.17), dist = Math.max(5.7, 2.75 * (h / w)), near = 1, far = 20, a = (far + near) / (near - far), b = (2 * far * near) / (near - far), cy = 0.885;
     // Turn about the vertical axis, step back, then add perspective.
     gl.uniformMatrix4fv(G.u.view, false, [f * h / w * c, 0, a * -s, s, 0, f, 0, 0, f * h / w * s, 0, a * c, -c, 0, -f * cy, -a * dist + b, dist]);
     gl.uniformMatrix3fv(G.u.rot, false, [c, 0, -s, 0, 1, 0, s, 0, c]);
-    gl.uniform3fv(G.u.tint, tints); gl.uniform1fv(G.u.glow, Float32Array.from({ length: M }, (_, m) => (m && (m === hot || m === picked) ? (m === hot ? 1 : 0.7) : 0)));
+    gl.uniform1fv(G.u.glow, Float32Array.from({ length: M }, (_, m) => (m && (m === hot || m === picked) ? (m === hot ? 1 : 0.7) : 0)));
     gl.uniform1f(G.u.ids, ids ? 1 : 0); gl.uniform1f(G.u.night, dark.matches ? 1 : 0);
-    gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    for (const side of [1, -1]) { gl.uniform1f(G.u.side, side); gl.drawElements(gl.TRIANGLES, G.count, gl.UNSIGNED_SHORT, 0); }
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    // With two figures the earlier one is on the left. They turn together.
+    for (let pane = 0; pane < (pair ? 2 : 1); pane++) {
+      gl.viewport(pane * w, 0, w, h); gl.uniform3fv(G.u.tint, tints.subarray(pane * M * 3, (pane + 1) * M * 3));
+      for (const side of [1, -1]) { gl.uniform1f(G.u.side, side); gl.drawElements(gl.TRIANGLES, G.count, gl.UNSIGNED_SHORT, 0); }
+    }
   }
   function size() {
     const r = canvas.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 2), w = Math.round(r.width * k), h = Math.round(r.height * k);
@@ -60,7 +64,7 @@ export function createFigure(canvas, mesh, { dark, onHover, onPick }) {
   canvas.onpointermove = (e) => {
     if (drag) { if (Math.abs(e.clientX - drag.x) > 4) drag.moved = true; angle = drag.a + (e.clientX - drag.x) * 0.009; draw(); return; }
     if (e.pointerType === 'touch') return;
-    const m = muscleAt(e); canvas.classList.toggle('hit', !!m); onHover(m, e);
+    const m = muscleAt(e); canvas.classList.toggle('hit', !!m); onHover(m, e, pair && e.clientX < canvas.getBoundingClientRect().left + canvas.clientWidth / 2);
   };
   canvas.onpointerup = (e) => { const was = drag; drag = null; canvas.classList.remove('drag'); if (was && !was.moved) { const m = muscleAt(e); if (m) onPick(m); } };
   canvas.onpointercancel = () => { drag = null; canvas.classList.remove('drag'); };
@@ -70,8 +74,22 @@ export function createFigure(canvas, mesh, { dark, onHover, onPick }) {
   if (!gl) return null;
   setup(); addEventListener('resize', draw); draw();
   return {
-    /** One colour per muscle, as [r, g, b] from 0 to 1. */
-    paint(colours) { colours.forEach((c, m) => goal.set(c, m * 3)); if (fresh) tints.set(goal); fresh = false; draw(); },
+    /** One colour per muscle, as [r, g, b] from 0 to 1. Give two sets to see two figures side by side. */
+    paint(...sets) {
+      sets.forEach((colours, i) => colours.forEach((c, m) => goal.set(c, (i * M + m) * 3)));
+      if (fresh || pair !== (sets.length > 1)) tints.set(goal);
+      fresh = false; pair = sets.length > 1; draw();
+    },
+    /** A still copy from one side, for the saved picture. */
+    shot(from, colours, w, h) {
+      const was = [angle, tints, hot, picked, pair], copy = document.createElement('canvas');
+      angle = from; tints = Float32Array.from(colours.flat()); hot = picked = 0; pair = false;
+      canvas.width = copy.width = w; canvas.height = copy.height = h;
+      render(false); copy.getContext('2d').drawImage(canvas, 0, 0);
+      [angle, tints, hot, picked, pair] = was;
+      size(); render(false);
+      return copy;
+    },
     mark(over, chosen) { hot = over; picked = chosen; draw(); },
     turnTo,
   };

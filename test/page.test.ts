@@ -6,7 +6,7 @@ import { EXERCISES, exampleHistory } from '../src/example.ts';
 // @ts-ignore plain JavaScript
 import { loader } from '../public/load.js';
 // @ts-ignore plain JavaScript
-import { dayOf, measure, prepare } from '../public/numbers.js';
+import { dayOf, measure, prepare, restDays, yearEarlier } from '../public/numbers.js';
 
 const body = JSON.parse(readFileSync(new URL('../public/body.json', import.meta.url), 'utf8'));
 const muscles: string[] = body.muscles;
@@ -29,6 +29,18 @@ test('a single workout today is not blown up into a week of them', () => {
   const data = prepare([{ id: '1', start: noon('2026-12-31'), ex: [['bench', '', 4]] }], library, muscles, dayOf(noon('2026-12-31')));
   assert.equal(measure(data, 0, data.last).rate[m('chest')], 4);
   assert.deepEqual(data.months.map((x: any) => x.name), ['Dec 2026']);
+});
+
+test('days since trained counts helping sets, ignores later ones, and knows never', () => {
+  const data = prepare([{ id: '1', start: noon('2026-12-01'), ex: [['bench', '', 4]] }, { id: '2', start: noon('2026-12-20'), ex: [['bench', '', 1]] }], library, muscles, dayOf(noon('2026-12-28')));
+  const today = restDays(data, data.last), earlier = restDays(data, 10);
+  assert.deepEqual([today[m('chest')], today[m('triceps')], today[m('calves')]], [8, 8, null]);
+  assert.equal(earlier[m('chest')], 10);
+});
+
+test('a year earlier is the same weekdays, and only when the history reaches it', () => {
+  assert.deepEqual(yearEarlier(400, 427), { from: 36, to: 63 });
+  assert.equal(yearEarlier(363, 390), null);
 });
 
 test('months cover every day once, across a new year', () => {

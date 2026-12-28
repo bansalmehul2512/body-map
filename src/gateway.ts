@@ -59,10 +59,9 @@ export function createGateway(options: GatewayOptions) {
     }
   }
 
-  /** Ends the sign-in and has the browser delete the history it kept. */
-  function forget(response: Response) {
+  /** Ends the sign-in. The page then deletes the history it kept, but not the person's targets. */
+  function signOut(response: Response) {
     response.headers.append('set-cookie', cookie('bm_session', '', 0));
-    response.headers.set('clear-site-data', '"storage"');
     return response;
   }
 
@@ -107,7 +106,7 @@ export function createGateway(options: GatewayOptions) {
     const session = readSession(request);
     if (!session) {
       if (DATA_PATHS.has(url.pathname)) return json({ error: 'signed-out' }, 401);
-      return request.method === 'GET' && url.pathname === '/' ? forget(respond(landing())) : redirect('/');
+      return request.method === 'GET' && url.pathname === '/' ? signOut(respond(landing())) : redirect('/');
     }
     store.restore(session.account);
     const { user_id: userId, username } = session.account;
@@ -132,12 +131,14 @@ export function createGateway(options: GatewayOptions) {
       }
       store.remove(userId);
       apps.delete(userId);
-      return forget(respond(notice('Disconnected', 'Body Map deleted your sign-in and your history from this browser, and your sign-in from its memory. Nothing in Hevy changed. If you also connected on another device, disconnect there too, or remove Body Map in your Hevy settings to end access everywhere.')));
+      const page = signOut(respond(notice('Disconnected', 'Body Map deleted your sign-in, history and targets from this browser, and your sign-in from its memory. Nothing in Hevy changed. If you also connected on another device, disconnect there too, or remove Body Map in your Hevy settings to end access everywhere.')));
+      page.headers.set('clear-site-data', '"storage"');
+      return page;
     }
 
     const response = await app.handle(request);
     const current = store.get(userId);
-    if (!current) return forget(json({ error: 'signed-out' }, 401));
+    if (!current) return signOut(json({ error: 'signed-out' }, 401));
     // Hevy issued new tokens during this request: the browser's copy has to follow.
     if (current.renewed !== session.account.renewed) response.headers.append('set-cookie', sessionCookie({ ...session, account: current }));
     return response;

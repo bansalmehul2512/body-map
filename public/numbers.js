@@ -51,3 +51,17 @@ export function measure(data, from, to) {
   }
   return { weeks, sets, sessions: sessions.size, main, help, last, ex, rate: Array.from(main, (v, m) => (v + help[m]) / weeks) };
 }
+
+/** Days between the last set for each muscle (helping sets included) and the end of `to`. Null if there was none. */
+export function restDays(data, to) {
+  const last = new Array(data.size).fill(-1);
+  for (const [day, , x] of data.log) {
+    if (day > to) continue;
+    const { p, s } = data.exercises[x];
+    for (const m of p ? [p, ...s] : s) last[m] = Math.max(last[m], day);
+  }
+  return last.map((day) => (day < 0 ? null : to - day));
+}
+
+/** The same length of time 52 weeks earlier, so the same weekdays, or null if the history does not go back that far. */
+export const yearEarlier = (from, to) => (from >= 364 ? { from: from - 364, to: to - 364 } : null);

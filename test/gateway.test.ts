@@ -102,7 +102,7 @@ test('sign-ins survive a restart, renewed tokens reach the browser, and a spent 
   const refused = await history(s, old);
   assert.equal(refused.status, 401);
   assert.equal(cookieFrom(refused), 'bm_session=');
-  assert.equal(refused.headers.get('clear-site-data'), '"storage"');
+  assert.equal(refused.headers.get('clear-site-data'), null, 'targets survive until Disconnect');
   assert.equal((await history(s, next)).status, 200);
 });
 
