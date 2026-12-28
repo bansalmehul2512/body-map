@@ -7,7 +7,9 @@ import { DAY, measure, prepare, restDays, yearEarlier } from './numbers.js';
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const NAMES = { neck: 'Neck', traps: 'Traps', shoulders: 'Shoulders', chest: 'Chest', upper_back: 'Upper back', lats: 'Lats', lower_back: 'Lower back', biceps: 'Biceps', triceps: 'Triceps', forearms: 'Forearms', abdominals: 'Abs', glutes: 'Glutes', abductors: 'Outer hips', adductors: 'Inner thighs', quadriceps: 'Quads', hamstrings: 'Hamstrings', calves: 'Calves' };
-const fmt = (n) => (n >= 10 || n === 0 ? Math.round(n) : n.toFixed(1)) + '';
+const fmt = (n) => { const r = Math.round(n * 10) / 10; return (r >= 10 || r === 0 ? Math.round(r) : r.toFixed(1)) + ''; };
+/** Whether a target is met, judged on the number as it is shown. */
+const met = (rate, n) => Number(fmt(rate)) >= n;
 const fmtDate = (d) => new Date((D.first + d) * DAY).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 let D, M, muscles, months, monthly, figure;
@@ -62,14 +64,14 @@ function update() {
   [...$('periods').children].forEach((b, i) => b.setAttribute('aria-pressed', state.mode === 'period' && state.period === i));
   [...$('metrics').children].forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === state.metric));
   $('month').value = state.month; $('monthName').textContent = state.mode === 'month' ? months[state.month].name : '';
-  $('pair').hidden = state.compare === 'off';
+  $('pair').hidden = state.compare === 'off' || (!figure && !!s.prev);
   $('pair').replaceChildren(...(s.prev ? [el('span', s.prevName), el('span', s.label)] : [el('span', state.mode === 'period' && state.period === 3 ? 'All time has nothing earlier to compare with. Choose a shorter period.' : 'Your history does not go back far enough to compare this.')]));
   if (!state.picked) state.picked = now.rate.map((r, m) => [r, m]).slice(1).sort((a, b) => b[0] - a[0])[0][1];
   paint(); listing(); figure?.mark(state.hot, state.picked); detail(s);
 }
 
 const totals = () => {
-  const aims = Object.entries(targets), hit = aims.filter(([name, n]) => now.rate[muscles.indexOf(name)] >= n).length;
+  const aims = Object.entries(targets), hit = aims.filter(([name, n]) => met(now.rate[muscles.indexOf(name)], n)).length;
   return [[fmt(now.sessions / now.weeks), 'workouts a week'], [fmt(now.sets / now.weeks), 'sets a week'], aims.length ? [`${hit} of ${aims.length}`, 'at your target'] : [`${now.rate.filter((r, m) => m && r < 3).length} of ${M - 1}`, 'muscles under 3 sets']];
 };
 const ranked = () => is.map((v, m) => [v, m]).slice(1).sort((a, b) => (b[0] ?? Infinity) - (a[0] ?? Infinity) || a[1] - b[1]);
@@ -101,7 +103,7 @@ function setTarget(m, value) {
 function targetRow(m) {
   const row = el('div', null, 'target small'), label = el('label', 'Weekly target '), input = el('input'), note = el('span', '', 'muted');
   Object.assign(input, { type: 'number', min: 0, max: 40, step: 1, placeholder: 'none', inputMode: 'numeric', value: targets[muscles[m]] ?? '' });
-  const tell = () => { const n = targets[muscles[m]], short = n - now.rate[m]; note.textContent = !n ? 'sets' : short > 0 ? `sets, ${fmt(short)} short` : 'sets, reached'; };
+  const tell = () => { const n = targets[muscles[m]]; note.textContent = !n ? 'sets' : met(now.rate[m], n) ? 'sets, reached' : `sets, ${fmt(n - now.rate[m])} short`; };
   input.oninput = () => { setTarget(m, input.value); tell(); listing(); };
   tell(); label.append(input); row.append(label, note);
   return row;
@@ -150,6 +152,8 @@ function chart(m) {
   area.onclick = (e) => { stop(); tip(); Object.assign(state, { mode: 'month', month: near(e) }); update(); };
   return svg;
 }
+const label = (m, e, earlier) => tip(e, metric().say((earlier ? was : is)[m]), NAMES[muscles[m]] + (earlier ? ', earlier' : ''));
+for (const away of ['scroll', 'pointerdown']) addEventListener(away, () => tip(), { passive: true });
 function tip(e, strong, rest) {
   const t = $('tip'); if (!e) { t.style.opacity = 0; return; }
   t.replaceChildren(el('b', strong), document.createTextNode(rest)); t.style.opacity = 1;
@@ -235,14 +239,18 @@ async function start() {
     },
   });
   if ($('reload')) $('reload').onclick = () => { source.forget(); location.reload(); };
-  const mesh = await (await fetch('/body.json')).json();
+  const model = await fetch('/body.json');
+  if (!model.ok) throw new Error(`The 3D model answered ${model.status}`);
+  const mesh = await model.json();
   muscles = mesh.muscles; M = muscles.length; buildRows();
   figure = createFigure($('body'), mesh, {
-    dark, onPick: (m) => { if (D) pick(m); },
-    onHover(m, e, earlier) { if (!D) return; hover(m); if (m) tip(e, metric().say((earlier ? was : is)[m]), NAMES[muscles[m]] + (earlier ? ', earlier' : '')); else tip(); },
+    dark,
+    // On a phone the details can be below the screen, so a tap also shows the number next to the finger.
+    onPick(m, e, earlier) { if (!D) return; pick(m); if (e.pointerType !== 'mouse') label(m, e, earlier); },
+    onHover(m, e, earlier) { if (!D) return; hover(m); if (m) label(m, e, earlier); else tip(); },
   });
   targets = (who && savedTargets()[who]) || {};
-  if (!figure) $('save').hidden = true;
+  if (!figure) for (const e of [$('save'), $('pair'), ...document.querySelectorAll('.stage .head, .stage .key')]) e.hidden = true;
   if (!figure) $('body').replaceWith(el('p', 'The 3D body needs graphics acceleration, which is off in this browser. Turn it on in the browser\u2019s system settings and restart it, or open this page in another browser. All the numbers are still in the list.', 'card'));
   paint(); dark.onchange = () => (D ? update() : paint());
   const copy = source.kept();
@@ -259,4 +267,8 @@ async function start() {
     message(D ? `${text} Until then, this is the last copy.` : text, links);
   }
 }
-start();
+start().catch((error) => {
+  console.error(error);
+  $('sub').textContent = 'Not loaded';
+  message('Body Map could not load completely. Check your connection and try again.', [['Try again', '']]);
+});

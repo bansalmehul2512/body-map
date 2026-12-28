@@ -3,8 +3,9 @@ export function createFigure(canvas, mesh, { dark, onHover, onPick }) {
   const M = mesh.muscles.length;
   const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer;
   const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true });
-  let angle = 0.45, target = null, spin = !matchMedia('(prefers-reduced-motion: reduce)').matches, queued = false, fresh = true, hot = 0, picked = 0, pair = false, tints = new Float32Array(M * 6), goal = new Float32Array(M * 6), G;
+  let angle = 0.45, target = null, spin = !matchMedia('(prefers-reduced-motion: reduce)').matches, queued = false, fresh = true, hot = 0, picked = 0, pair = false, fitted = false, tints = new Float32Array(M * 6), goal = new Float32Array(M * 6), G;
   function setup() {
+    fitted = false;
     const vs = `attribute vec3 p,n;attribute float tag,ao;uniform mat4 view;uniform mat3 rot;uniform float side;uniform vec3 tint[${M}];uniform float glow[${M}];uniform float ids;varying vec3 N,C;varying float A,L;
     void main(){vec3 q=p*vec3(side,1.,1.)*2.047938,m=n*vec3(side,1.,1.);int t=int(tag+.5);N=rot*m;A=ao;C=ids>.5?vec3(tag/255.,0.,0.):tint[t];L=glow[t];gl_Position=view*vec4(q,1.);}`;
     const fs = `precision highp float;uniform float ids,night;varying vec3 N,C;varying float A,L;
@@ -37,13 +38,15 @@ export function createFigure(canvas, mesh, { dark, onHover, onPick }) {
   }
   function size() {
     const r = canvas.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 2), w = Math.round(r.width * k), h = Math.round(r.height * k);
-    if (canvas.width === w && canvas.height === h) return;
-    canvas.width = w; canvas.height = h;
+    if (fitted && canvas.width === w && canvas.height === h) return;
+    canvas.width = w; canvas.height = h; fitted = true;
     gl.bindTexture(gl.TEXTURE_2D, G.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.bindRenderbuffer(gl.RENDERBUFFER, G.rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
     gl.bindFramebuffer(gl.FRAMEBUFFER, G.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, G.tex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, G.rb); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
+  const earlierSide = (e) => pair && e.clientX < canvas.getBoundingClientRect().left + canvas.clientWidth / 2;
   function muscleAt(e) {
+    if (!G) return 0;
     const r = canvas.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * canvas.width), y = Math.floor((1 - (e.clientY - r.top) / r.height) * canvas.height), px = new Uint8Array(4);
     gl.bindFramebuffer(gl.FRAMEBUFFER, G.fb); render(true); gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null); render(false);
     return px[3] === 255 ? px[0] : 0;
@@ -51,7 +54,8 @@ export function createFigure(canvas, mesh, { dark, onHover, onPick }) {
   function draw() { if (!queued && G) { queued = true; requestAnimationFrame(frame); } }
   let lastFrame = 0;
   function frame(t) {
-    queued = false; const dt = Math.min(50, t - lastFrame); lastFrame = t; let more = false;
+    queued = false; if (!G) return;
+    const dt = Math.min(50, t - lastFrame); lastFrame = t; let more = false;
     if (target != null) { const d = target - angle; angle += d * Math.min(1, dt / 140); if (Math.abs(d) < 0.004) { angle = target; target = null; } else more = true; }
     else if (spin) { angle += dt * 0.00022; more = true; }
     for (let i = 0; i < goal.length; i++) { const d = goal[i] - tints[i]; if (Math.abs(d) > 0.002) { tints[i] += d * Math.min(1, dt / 120); more = true; } else tints[i] = goal[i]; }
@@ -64,15 +68,18 @@ export function createFigure(canvas, mesh, { dark, onHover, onPick }) {
   canvas.onpointermove = (e) => {
     if (drag) { if (Math.abs(e.clientX - drag.x) > 4) drag.moved = true; angle = drag.a + (e.clientX - drag.x) * 0.009; draw(); return; }
     if (e.pointerType === 'touch') return;
-    const m = muscleAt(e); canvas.classList.toggle('hit', !!m); onHover(m, e, pair && e.clientX < canvas.getBoundingClientRect().left + canvas.clientWidth / 2);
+    const m = muscleAt(e); canvas.classList.toggle('hit', !!m); onHover(m, e, earlierSide(e));
   };
-  canvas.onpointerup = (e) => { const was = drag; drag = null; canvas.classList.remove('drag'); if (was && !was.moved) { const m = muscleAt(e); if (m) onPick(m); } };
+  canvas.onpointerup = (e) => { const was = drag; drag = null; canvas.classList.remove('drag'); if (was && !was.moved) { const m = muscleAt(e); if (m) onPick(m, e, earlierSide(e)); } };
   canvas.onpointercancel = () => { drag = null; canvas.classList.remove('drag'); };
-  canvas.onpointerleave = () => onHover(0);
+  canvas.onpointerleave = (e) => { if (e.pointerType !== 'touch') onHover(0); }; // lifting a finger is not leaving
   canvas.onkeydown = (e) => { const d = { ArrowLeft: -0.3, ArrowRight: 0.3 }[e.key]; if (d) { e.preventDefault(); spin = false; target = (target ?? angle) + d; draw(); } };
 
   if (!gl) return null;
   setup(); addEventListener('resize', draw); draw();
+  // Phones take the graphics away from pages left in the background, and give them back later.
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); G = null; });
+  canvas.addEventListener('webglcontextrestored', () => { setup(); draw(); });
   return {
     /** One colour per muscle, as [r, g, b] from 0 to 1. Give two sets to see two figures side by side. */
     paint(...sets) {
@@ -82,6 +89,7 @@ export function createFigure(canvas, mesh, { dark, onHover, onPick }) {
     },
     /** A still copy from one side, for the saved picture. */
     shot(from, colours, w, h) {
+      if (!G) throw new Error('The graphics are not available right now');
       const was = [angle, tints, hot, picked, pair], copy = document.createElement('canvas');
       angle = from; tints = Float32Array.from(colours.flat()); hot = picked = 0; pair = false;
       canvas.width = copy.width = w; canvas.height = copy.height = h;
