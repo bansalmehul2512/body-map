@@ -1,7 +1,8 @@
 // The pages and data for one person. Everything here only reads.
 import { EXERCISES, exampleHistory } from './example.ts';
+import { file } from './files.ts';
 import { HevyError, type Exercise, type Hevy } from './hevy.ts';
-import { page, type Viewer } from './views.ts';
+import { landing, page, privacy, respond, type Viewer } from './views.ts';
 
 export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -16,6 +17,17 @@ export function example(url: URL): Response | null {
   if (url.pathname === '/example/history') return json({ pages: 1, workouts: exampleHistory() });
   if (url.pathname === '/example/exercises') return json({ exercises: EXERCISES });
   return null;
+}
+
+/** A public site before Hevy sign-in is set up. It has no way to reach anyone's data. */
+export function exampleOnly(about: { contact?: string; hosting?: string }) {
+  return async (request: Request): Promise<Response> => {
+    const url = new URL(request.url);
+    if (request.method !== 'GET') return json({ error: 'not-allowed' }, 405);
+    if (url.pathname === '/') return respond(landing(false));
+    if (url.pathname === '/privacy') return respond(privacy({ ...about, days: 30 }));
+    return file(request, url.pathname) ?? example(url) ?? new Response(null, { status: 302, headers: { location: '/' } });
+  };
 }
 
 export function createApp(hevy: Hevy, library: (hevy: Hevy) => Promise<Exercise[]>, viewer: Viewer) {

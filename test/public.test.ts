@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { connect, type AddressInfo } from 'node:net';
 import { test } from 'node:test';
+import { exampleOnly } from '../src/app.ts';
 import { hevyCredentials, publicSettings } from '../src/config.ts';
 import { httpServer } from '../src/http.ts';
 
@@ -61,7 +62,23 @@ test('a public server refuses to start half configured', () => {
   assert.equal(hevyCredentials(1, live)?.redirectUri, 'https://body-map.example/callback/hevy');
   assert.throws(() => publicSettings({ ...live, PUBLIC_URL: 'http://body-map.example' }), /https/);
   // An API key alone would give every visitor the owner's account.
-  assert.throws(() => publicSettings({ PUBLIC_URL: live.PUBLIC_URL, HEVY_API_KEY: 'k' }), /HEVY_CLIENT_ID.*CONTACT/);
+  assert.throws(() => publicSettings({ PUBLIC_URL: live.PUBLIC_URL, HEVY_API_KEY: 'k' }), /CONTACT/);
+  assert.throws(() => publicSettings({ ...live, HEVY_CLIENT_SECRET: '' }), /HEVY_CLIENT_SECRET/);
+  assert.throws(() => publicSettings({ ...live, HEVY_CLIENT_ID: '' }), /HEVY_CLIENT_ID/);
   const { PUBLIC_URL, ...rest } = live;
   assert.equal(publicSettings({ ...rest, RENDER_EXTERNAL_URL: 'https://a.onrender.com' })?.origin, 'https://a.onrender.com');
+});
+
+test('without Hevy sign-in a public site shows only the example', async () => {
+  const site = exampleOnly({ contact: 'someone', hosting: 'a host' });
+  const get = (path: string) => site(new Request(`https://body-map.example${path}`));
+  const home = await (await get('/')).text();
+  assert.match(home, /opens soon/);
+  assert.doesNotMatch(home, /\/login/);
+  assert.equal((await get('/example')).status, 200);
+  assert.equal((await get('/example/history')).status, 200);
+  assert.equal((await get('/map.js')).status, 200);
+  assert.match(await (await get('/privacy')).text(), /someone/);
+  for (const path of ['/login', '/history', '/changes', '/exercises', '/exercise?id=x', '/callback/hevy?code=x']) assert.equal((await get(path)).status, 302, path);
+  assert.equal((await site(new Request('https://body-map.example/disconnect', { method: 'POST' }))).status, 405);
 });

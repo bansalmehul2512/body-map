@@ -7,8 +7,9 @@ export function publicSettings(env = process.env): { origin: string } | null {
   if (!address) return null;
   const url = new URL(address);
   if (url.protocol !== 'https:') throw new Error('PUBLIC_URL must start with https://');
-  // With an API key instead of sign-in, every visitor would be seeing the owner's account.
-  const missing = ['HEVY_CLIENT_ID', 'HEVY_CLIENT_SECRET', 'CONTACT', 'HOSTING'].filter((name) => !env[name]);
+  // With neither Hevy setting, only the made-up example is shown. One without the other is a mistake.
+  const signIn = env.HEVY_CLIENT_ID || env.HEVY_CLIENT_SECRET ? ['HEVY_CLIENT_ID', 'HEVY_CLIENT_SECRET'] : [];
+  const missing = [...signIn, 'CONTACT', 'HOSTING'].filter((name) => !env[name]);
   if (missing.length) throw new Error(`A public server also needs: ${missing.join(', ')}`);
   return { origin: url.origin };
 }

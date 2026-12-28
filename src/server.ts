@@ -1,5 +1,5 @@
 // Starts Body Map: on this computer only, or on the internet when PUBLIC_URL is set.
-import { createApp, example } from './app.ts';
+import { createApp, example, exampleOnly } from './app.ts';
 import { hevyCredentials, publicSettings } from './config.ts';
 import { file } from './files.ts';
 import { createGateway } from './gateway.ts';
@@ -14,6 +14,11 @@ function build() {
   if (credentials) {
     console.log('Hevy sign-in is on');
     return createGateway({ credentials, contact: process.env.CONTACT, hosting: process.env.HOSTING });
+  }
+  // Never the API key here: every visitor would be seeing the owner's account.
+  if (live) {
+    console.log('Hevy sign-in is not set up, so only the example is shown');
+    return exampleOnly({ contact: process.env.CONTACT, hosting: process.env.HOSTING });
   }
   const apiKey = process.env.HEVY_API_KEY;
   if (!apiKey) throw new Error('Set HEVY_API_KEY, or HEVY_CLIENT_ID and HEVY_CLIENT_SECRET (see .env.example)');

@@ -56,9 +56,10 @@ export function page({ api, viewer }: { api: string; viewer?: Viewer }): Respons
 export const notice = (title: string, message: string, extra = '') =>
   text(title, `<h1>${escape(title)}</h1><p>${escape(message)}</p>${extra}<p><a href="/">Home</a></p>`);
 
-export const landing = () => text('Body Map', `<h1>Body Map</h1>
+export const landing = (canConnect = true) => text('Body Map', `<h1>Body Map</h1>
 <p>See your training on a 3D body. Every muscle is coloured by how many sets a week you give it, from your own Hevy history, so the ones you skip are easy to spot.</p>
-<p><a class="button" href="/login">Connect Hevy</a> <a class="button plain" href="/example">See an example</a></p>
+<p>${canConnect ? '<a class="button" href="/login">Connect Hevy</a> <a class="button plain" href="/example">See an example</a>' : '<a class="button" href="/example">See an example</a>'}</p>
+${canConnect ? '' : '<p>Connecting your own Hevy account opens soon.</p>'}
 <p class="muted small">Reads your workouts and exercises. It cannot change anything in Hevy. You need to be 16 or older. <a href="/privacy">Privacy</a></p>
 <p class="muted small">Independent project, not made or endorsed by Hevy.</p>`, '<script src="/tidy.js"></script>');
 
