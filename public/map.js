@@ -243,7 +243,7 @@ async function start() {
   });
   targets = (who && savedTargets()[who]) || {};
   if (!figure) $('save').hidden = true;
-  if (!figure) $('body').replaceWith(el('p', 'This browser cannot show the 3D figure. The numbers are in the list.', 'card'));
+  if (!figure) $('body').replaceWith(el('p', 'The 3D body needs graphics acceleration, which is off in this browser. Turn it on in the browser\u2019s system settings and restart it, or open this page in another browser. All the numbers are still in the list.', 'card'));
   paint(); dark.onchange = () => (D ? update() : paint());
   const copy = source.kept();
   if (copy?.workouts.length) show(copy);
