@@ -1,7 +1,7 @@
 // Sculpts the figure from simple shapes: a signed distance field turned into a mesh
 // with surface nets. Only the right half is computed; the page mirrors it.
 export const MUSCLES = ['base', 'neck', 'traps', 'shoulders', 'chest', 'upper_back', 'lats', 'lower_back', 'biceps', 'triceps', 'forearms', 'abdominals', 'glutes', 'abductors', 'adductors', 'quadriceps', 'hamstrings', 'calves'];
-const H = 0.0062;
+const H = 0.0054;
 
 const len = Math.hypot;
 /** Ellipsoid, optionally tilted: rz turns it in the front view, rx in the side view. */
@@ -25,57 +25,72 @@ const cap = (m, a, b, r1, r2, flat = 1) => {
 };
 
 const shapes = [
-  // Frame: head, ribs, waist, pelvis, joints, hands and feet.
-  ell('base', [0, 1.668, 0.008], [0.074, 0.098, 0.092]), ell('base', [0, 1.6, 0.032], [0.052, 0.06, 0.058]), ell('base', [0, 1.572, 0.06], [0.026, 0.02, 0.022]),
-  ell('base', [0.075, 1.65, -0.002], [0.009, 0.028, 0.017]), ell('base', [0, 1.638, 0.096], [0.012, 0.024, 0.014]),
-  ell('base', [0, 1.3, -0.004], [0.165, 0.17, 0.092]), ell('base', [0, 1.1, 0], [0.132, 0.19, 0.08]), ell('base', [0, 0.95, -0.002], [0.152, 0.1, 0.088]),
-  cap('base', [0.02, 1.43, 0.004], [0.185, 1.42, -0.006], 0.028, 0.03),
-  cap('base', [0.212, 1.385, -0.008], [0.292, 1.13, -0.012], 0.037, 0.031), cap('base', [0.292, 1.13, -0.012], [0.352, 0.885, 0.03], 0.031, 0.021, 0.85),
-  ell('base', [0.366, 0.83, 0.044], [0.018, 0.048, 0.036], 0.22, -0.12), cap('base', [0.372, 0.8, 0.052], [0.38, 0.725, 0.06], 0.02, 0.011, 1.7), cap('base', [0.357, 0.845, 0.066], [0.356, 0.782, 0.092], 0.012, 0.009),
-  cap('base', [0.088, 0.9, 0], [0.108, 0.5, 0.004], 0.08, 0.045), ell('base', [0.108, 0.495, 0.026], [0.036, 0.042, 0.028]),
-  cap('base', [0.108, 0.48, 0.004], [0.114, 0.085, -0.018], 0.044, 0.028), ell('base', [0.115, 0.04, -0.035], [0.031, 0.04, 0.036]), cap('base', [0.117, 0.05, -0.02], [0.13, 0.024, 0.11], 0.031, 0.022), ell('base', [0.132, 0.02, 0.105], [0.042, 0.019, 0.052]),
+  // Head: skull, face, brow, cheeks, nose, mouth, jaw, chin and ear.
+  ell('head', [0, 1.688, -0.01], [0.071, 0.079, 0.092]), ell('head', [0, 1.632, 0.026], [0.054, 0.074, 0.06]), ell('head', [0, 1.677, 0.07], [0.043, 0.011, 0.018]),
+  ell('head', [0.04, 1.636, 0.054], [0.019, 0.016, 0.022]), cap('head', [0, 1.662, 0.086], [0, 1.629, 0.102], 0.007, 0.011), ell('head', [0, 1.597, 0.08], [0.021, 0.011, 0.012]),
+  cap('head', [0.05, 1.604, 0.004], [0.014, 1.565, 0.066], 0.017, 0.016), ell('head', [0, 1.562, 0.07], [0.019, 0.013, 0.015]), ell('head', [0.073, 1.645, -0.006], [0.0075, 0.029, 0.018], 0.12),
+  // Frame: throat, ribs, waist, pelvis, collarbones and the long bones.
+  cap('base', [0, 1.45, -0.02], [0, 1.6, -0.006], 0.052, 0.045), ell('base', [0, 1.31, -0.008], [0.15, 0.17, 0.092]), ell('base', [0, 1.1, -0.002], [0.122, 0.2, 0.076]), ell('base', [0, 0.945, -0.004], [0.146, 0.09, 0.082]),
+  cap('base', [0.022, 1.438, 0.03], [0.185, 1.44, -0.004], 0.012, 0.016), cap('base', [0.2, 1.395, -0.008], [0.283, 1.125, -0.012], 0.034, 0.03), cap('base', [0.283, 1.125, -0.012], [0.342, 0.885, 0.02], 0.031, 0.0205, 0.9),
+  cap('base', [0.09, 0.9, 0], [0.102, 0.52, 0.002], 0.074, 0.036), ell('base', [0.103, 0.497, 0.027], [0.026, 0.033, 0.022]), cap('base', [0.103, 0.5, -0.002], [0.103, 0.45, 0], 0.039, 0.036), cap('base', [0.103, 0.45, 0], [0.11, 0.085, -0.014], 0.036, 0.0225), ell('base', [0.114, 0.365, 0.008], [0.027, 0.11, 0.029], 0.02),
+  // Hands: palm, thumb and four relaxed fingers.
+  ell('hand', [0.35, 0.828, 0.034], [0.0165, 0.052, 0.035], 0.16), cap('hand', [0.341, 0.86, 0.05], [0.337, 0.808, 0.078], 0.013, 0.0105), cap('hand', [0.337, 0.808, 0.078], [0.338, 0.775, 0.084], 0.0105, 0.008),
+  ...[[0.06, 0.066], [0.042, 0.078], [0.0245, 0.072], [0.008, 0.055]].flatMap(([z, l]) => [cap('hand', [0.357, 0.792, z], [0.361, 0.792 - l * 0.55, z + 0.004], 0.0098, 0.0088), cap('hand', [0.361, 0.792 - l * 0.55, z + 0.004], [0.35, 0.792 - l * 1.1, z + 0.008], 0.0088, 0.0072)]),
+  // Feet: ankle, heel, instep, ball and toes. The sole is cut flat.
+  ell('foot', [0.111, 0.086, -0.012], [0.032, 0.02, 0.025]), cap('foot', [0.111, 0.12, -0.022], [0.112, 0.034, -0.03], 0.024, 0.029), cap('foot', [0.112, 0.024, -0.03], [0.124, 0.022, 0.07], 0.027, 0.026), cap('foot', [0.112, 0.074, -0.004], [0.126, 0.026, 0.092], 0.033, 0.02), ell('foot', [0.129, 0.018, 0.09], [0.042, 0.02, 0.042], 0, 0),
+  ell('foot', [0.106, 0.014, 0.138], [0.0155, 0.014, 0.027]), ell('foot', [0.127, 0.012, 0.139], [0.0095, 0.0115, 0.022]), ell('foot', [0.143, 0.011, 0.132], [0.0088, 0.011, 0.02]), ell('foot', [0.157, 0.0105, 0.123], [0.0083, 0.0105, 0.018]), ell('foot', [0.169, 0.01, 0.111], [0.0082, 0.01, 0.017]),
   // Neck and back.
-  cap('neck', [0.024, 1.44, -0.008], [0.03, 1.57, 0], 0.05, 0.044),
-  cap('traps', [0.034, 1.52, -0.034], [0.165, 1.43, -0.02], 0.03, 0.022), ell('traps', [0.03, 1.4, -0.072], [0.046, 0.11, 0.03], 0.16),
-  ell('upper_back', [0.1, 1.345, -0.07], [0.068, 0.062, 0.034], -0.25), ell('upper_back', [0.05, 1.265, -0.078], [0.046, 0.07, 0.024]),
-  ell('lats', [0.135, 1.24, -0.034], [0.04, 0.125, 0.058], -0.2), ell('lats', [0.09, 1.15, -0.062], [0.045, 0.1, 0.028], -0.3),
-  cap('lower_back', [0.034, 0.99, -0.066], [0.03, 1.15, -0.068], 0.032, 0.026),
-  // Front of the torso.
-  ell('chest', [0.09, 1.325, 0.058], [0.092, 0.064, 0.04], 0.1), ell('chest', [0.082, 1.378, 0.044], [0.086, 0.04, 0.034], 0), ell('chest', [0.048, 1.32, 0.066], [0.045, 0.062, 0.03]),
-  ell('abdominals', [0.034, 1.218, 0.071], [0.034, 0.028, 0.02]), ell('abdominals', [0.034, 1.158, 0.068], [0.034, 0.029, 0.021]), ell('abdominals', [0.033, 1.097, 0.065], [0.033, 0.03, 0.021]), ell('abdominals', [0.031, 1.005, 0.066], [0.034, 0.066, 0.024], -0.12),
-  ell('abdominals', [0.108, 1.09, 0.018], [0.036, 0.095, 0.062], 0.02), ell('abdominals', [0.122, 1.2, 0.036], [0.034, 0.055, 0.04], -0.15),
+  cap('neck', [0.015, 1.447, 0.03], [0.052, 1.602, -0.016], 0.013, 0.012), cap('neck', [0.046, 1.462, -0.012], [0.04, 1.585, -0.016], 0.022, 0.018),
+  cap('traps', [0.024, 1.575, -0.045], [0.082, 1.475, -0.034], 0.018, 0.028), cap('traps', [0.085, 1.475, -0.034], [0.18, 1.437, -0.024], 0.028, 0.018), ell('traps', [0.036, 1.41, -0.076], [0.048, 0.1, 0.026], 0.2), cap('traps', [0.026, 1.34, -0.083], [0.006, 1.2, -0.074], 0.024, 0.013),
+  ell('upper_back', [0.118, 1.362, -0.066], [0.056, 0.046, 0.027], -0.3), ell('upper_back', [0.146, 1.318, -0.054], [0.042, 0.024, 0.026], 0.45), ell('upper_back', [0.062, 1.292, -0.078], [0.04, 0.062, 0.02], -0.2),
+  ell('lats', [0.134, 1.235, -0.036], [0.038, 0.115, 0.054], -0.22), ell('lats', [0.09, 1.145, -0.06], [0.046, 0.1, 0.024], -0.36), cap('lower_back', [0.031, 0.985, -0.066], [0.027, 1.16, -0.072], 0.028, 0.02),
+  // Chest: collarbone, breastbone and lower parts, all running to the armpit.
+  cap('chest', [0.036, 1.402, 0.048], [0.17, 1.39, 0.026], 0.028, 0.024), ell('chest', [0.082, 1.342, 0.06], [0.076, 0.058, 0.036], 0.1), ell('chest', [0.092, 1.306, 0.06], [0.07, 0.036, 0.034], 0.2), cap('chest', [0.115, 1.335, 0.05], [0.188, 1.362, 0.016], 0.038, 0.024),
+  // Abs, then the sides and the small ridges over the ribs.
+  ell('abdominals', [0.035, 1.226, 0.068], [0.034, 0.029, 0.018]), ell('abdominals', [0.035, 1.168, 0.066], [0.033, 0.029, 0.0185]), ell('abdominals', [0.034, 1.11, 0.063], [0.032, 0.029, 0.0185]), ell('abdominals', [0.03, 1.015, 0.06], [0.033, 0.074, 0.021], -0.1),
+  ell('obliques', [0.1, 1.1, 0.016], [0.035, 0.105, 0.06], 0.02), ell('obliques', [0.108, 1.015, 0.022], [0.037, 0.055, 0.05], -0.1), ell('obliques', [0.082, 1.06, 0.046], [0.028, 0.1, 0.022], 0.1),
+  ell('obliques', [0.124, 1.255, 0.03], [0.026, 0.021, 0.042], -0.45), ell('obliques', [0.119, 1.216, 0.034], [0.026, 0.021, 0.042], -0.45), ell('obliques', [0.112, 1.177, 0.036], [0.026, 0.021, 0.042], -0.45),
   // Arms.
-  ell('shoulders', [0.212, 1.392, 0.02], [0.044, 0.068, 0.04], 0.36), ell('shoulders', [0.23, 1.378, -0.008], [0.038, 0.08, 0.044], 0.32), ell('shoulders', [0.21, 1.39, -0.036], [0.042, 0.064, 0.034], 0.36),
-  ell('biceps', [0.25, 1.238, 0.018], [0.034, 0.094, 0.036], 0.3), ell('triceps', [0.265, 1.255, -0.034], [0.034, 0.1, 0.034], 0.3), ell('triceps', [0.24, 1.225, -0.034], [0.028, 0.085, 0.03], 0.3),
-  cap('forearms', [0.302, 1.12, 0.004], [0.337, 0.955, 0.02], 0.037, 0.025), cap('forearms', [0.288, 1.105, -0.018], [0.332, 0.94, 0.008], 0.031, 0.021),
-  // Hips and legs.
-  ell('glutes', [0.078, 0.918, -0.058], [0.082, 0.088, 0.058], -0.12), ell('abductors', [0.142, 0.935, 0], [0.034, 0.078, 0.058], 0.08),
-  cap('adductors', [0.036, 0.845, 0.004], [0.066, 0.66, 0.004], 0.044, 0.032),
-  ell('quadriceps', [0.098, 0.735, 0.044], [0.046, 0.18, 0.042], 0.04), ell('quadriceps', [0.144, 0.725, 0.012], [0.036, 0.175, 0.05], -0.04), ell('quadriceps', [0.078, 0.595, 0.032], [0.032, 0.07, 0.034], 0.12), ell('quadriceps', [0.136, 0.605, 0.03], [0.028, 0.065, 0.032], -0.08),
-  ell('hamstrings', [0.074, 0.69, -0.04], [0.038, 0.175, 0.04], 0.04), ell('hamstrings', [0.122, 0.69, -0.038], [0.036, 0.175, 0.04], 0),
-  ell('calves', [0.088, 0.37, -0.03], [0.033, 0.105, 0.038], 0.03), ell('calves', [0.13, 0.38, -0.03], [0.031, 0.097, 0.036], 0.02), cap('calves', [0.11, 0.31, -0.034], [0.115, 0.13, -0.04], 0.026, 0.012),
-].map((s) => ({ ...s, tag: MUSCLES.indexOf(s.m) }));
+  ell('shoulders', [0.2, 1.392, 0.022], [0.039, 0.064, 0.035], 0.42), ell('shoulders', [0.226, 1.376, -0.006], [0.034, 0.078, 0.041], 0.3), ell('shoulders', [0.2, 1.39, -0.036], [0.04, 0.06, 0.031], 0.45), cap('shoulders', [0.236, 1.35, -0.004], [0.252, 1.262, -0.002], 0.028, 0.013),
+  ell('biceps', [0.24, 1.235, 0.021], [0.029, 0.09, 0.032], 0.29), cap('biceps', [0.25, 1.2, 0.018], [0.278, 1.125, 0.014], 0.02, 0.012),
+  ell('triceps', [0.26, 1.265, -0.032], [0.029, 0.088, 0.031], 0.28), ell('triceps', [0.234, 1.24, -0.036], [0.027, 0.09, 0.029], 0.3), cap('triceps', [0.255, 1.21, -0.034], [0.28, 1.13, -0.03], 0.024, 0.014),
+  ell('forearms', [0.3, 1.07, 0.01], [0.028, 0.095, 0.031], 0.2), cap('forearms', [0.28, 1.15, -0.004], [0.3, 1.08, 0.004], 0.014, 0.024), ell('forearms', [0.287, 1.055, -0.01], [0.027, 0.085, 0.03], 0.22), cap('forearms', [0.3, 1.02, 0], [0.336, 0.905, 0.018], 0.03, 0.0195),
+  // Hips.
+  ell('glutes', [0.076, 0.918, -0.058], [0.075, 0.078, 0.05], -0.2), ell('glutes', [0.09, 0.965, -0.045], [0.062, 0.048, 0.042], -0.3),
+  ell('abductors', [0.13, 0.968, -0.004], [0.032, 0.05, 0.05], 0.12), cap('abductors', [0.142, 0.95, 0.014], [0.152, 0.85, -0.008], 0.032, 0.024),
+  ell('adductors', [0.045, 0.79, -0.002], [0.034, 0.11, 0.042], 0.1), cap('adductors', [0.036, 0.845, 0.006], [0.07, 0.64, 0.002], 0.036, 0.022),
+  // Thighs: the long front muscle, the outer sweep and the teardrop above the knee.
+  cap('quadriceps', [0.122, 0.965, 0.036], [0.102, 0.86, 0.046], 0.02, 0.034), ell('quadriceps', [0.1, 0.745, 0.046], [0.036, 0.18, 0.034], 0.03), ell('quadriceps', [0.139, 0.745, 0.014], [0.034, 0.165, 0.045], -0.09), ell('quadriceps', [0.073, 0.592, 0.027], [0.026, 0.056, 0.029], 0.16), ell('quadriceps', [0.126, 0.625, 0.027], [0.023, 0.065, 0.027], -0.14), ell('quadriceps', [0.07, 0.72, 0.03], [0.03, 0.13, 0.032], 0.1),
+  ell('hamstrings', [0.074, 0.72, -0.036], [0.034, 0.175, 0.036], 0.05), ell('hamstrings', [0.122, 0.725, -0.034], [0.035, 0.175, 0.037], -0.05), cap('hamstrings', [0.074, 0.62, -0.036], [0.076, 0.5, -0.028], 0.022, 0.011), cap('hamstrings', [0.122, 0.62, -0.032], [0.131, 0.5, -0.022], 0.022, 0.011),
+  ell('calves', [0.077, 0.385, -0.024], [0.031, 0.09, 0.036], 0.07), ell('calves', [0.13, 0.397, -0.024], [0.031, 0.083, 0.033], -0.07), cap('calves', [0.107, 0.33, -0.026], [0.111, 0.12, -0.036], 0.035, 0.0115),
+];
 
-/** Parts of one muscle melt together; neighbouring muscles keep a fine groove between them. */
-const MELT = { traps: 0.06, abdominals: 0.012, quadriceps: 0.018, hamstrings: 0.016, calves: 0.018 };
-const groups = MUSCLES.map((m, tag) => ({ k: tag ? (MELT[m] ?? 0.035) : 0.05, parts: shapes.filter((s) => s.tag === tag) }));
+/** How softly the parts of one muscle melt together. Bigger is smoother. */
+const MELT = { base: 0.05, head: 0.024, hand: 0.007, foot: 0.02, traps: 0.05, abdominals: 0.013, obliques: 0.02, chest: 0.03, quadriceps: 0.016, hamstrings: 0.014, calves: 0.016, forearms: 0.02, triceps: 0.018 };
+const group = (m) => ({ k: MELT[m] ?? 0.03, parts: shapes.filter((s) => s.m === m) });
+const groups = MUSCLES.map(group), obliques = group('obliques'), ends = ['head', 'hand', 'foot'].map(group);
 
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 const part = (g, x, y, z) => { let d = 1; for (const s of g.parts) d = smin(d, s.d(x, y, z), g.k); return d; };
+/** Everything that is not a muscle. */
+function frame(ax, y, z) {
+  let d = part(groups[0], ax, y, z);
+  if (y > 1.5) d = smin(d, part(ends[0], ax, y, z), 0.02);
+  if (ax > 0.29 && y < 0.95) d = smin(d, part(ends[1], ax, y, z), 0.016);
+  if (y < 0.16) d = Math.max(smin(d, part(ends[2], ax, y, z), 0.02), -y);
+  return d;
+}
 function field(x, y, z) {
-  const ax = Math.abs(x), base = part(groups[0], ax, y, z);
-  let muscle = 1;
-  for (let t = 1; t < groups.length; t++) muscle = smin(muscle, part(groups[t], ax, y, z), 0.01);
-  return smin(base, muscle, 0.024);
+  const ax = Math.abs(x); let muscle = part(obliques, ax, y, z);
+  for (let t = 1; t < groups.length; t++) muscle = smin(muscle, part(groups[t], ax, y, z), 0.008);
+  return smin(frame(ax, y, z), muscle, 0.02);
 }
-function owner(x, y, z) {
-  const ax = Math.abs(x); let best = 1, tag = 0;
-  for (let t = 1; t < groups.length; t++) { const d = part(groups[t], ax, y, z); if (d < best) { best = d; tag = t; } }
-  return best < part(groups[0], ax, y, z) + 0.004 ? tag : 0;
-}
+/** How far a point is from each muscle. The nearest one owns it, and the frame only shows through real gaps. */
+const reach = (x, y, z) => [...groups.map((g, t) => (t ? part(g, Math.abs(x), y, z) : frame(Math.abs(x), y, z) + 0.007)), part(obliques, Math.abs(x), y, z)];
+const nearest = (r) => r.indexOf(Math.min(...r));
 
 export function sculpt(skip = true) {
-  const nx = Math.ceil(0.49 / H), ny = Math.ceil(1.82 / H), nz = Math.ceil(0.32 / H);
+  const nx = Math.ceil(0.49 / H), ny = Math.ceil(1.82 / H), nz = Math.ceil(0.345 / H);
   const X = (i) => (i - 0.5) * H, Y = (j) => -0.015 + j * H, Z = (k) => -0.155 + k * H;
   const at = (i, j, k) => i + nx * (j + ny * k), grid = new Float32Array(nx * ny * nz);
   // Blocks of 4 far from the surface are filled with one value instead of 64 careful ones.
@@ -100,12 +115,34 @@ export function sculpt(skip = true) {
     if (i > 0) quad(at(i, j + 1, k), [at(i - 1, j, k - 1), at(i - 1, j, k), at(i, j, k), at(i, j, k - 1)]);
     if (i > 0) quad(at(i, j, k + 1), [at(i - 1, j - 1, k), at(i, j - 1, k), at(i, j, k), at(i - 1, j, k)]);
   }
-  const pos = new Int16Array(verts.length * 3), nor = new Int8Array(verts.length * 3), tag = new Uint8Array(verts.length), shade = new Uint8Array(verts.length);
+  // Cut the triangles exactly where one muscle meets the next, so borders are smooth lines instead of steps.
+  const near = verts.map((p) => reach(...p)), tags = near.map(nearest), border = new Set(), cuts = new Map(), cut = [];
+  const add = (p, t) => { verts.push(p); tags.push(t); border.add(verts.length - 1); return verts.length - 1; };
+  const mid = (a, b, t) => { // the point between a and b where their two muscles are equally near, as a corner of muscle t
+    if (a > b) [a, b] = [b, a];
+    const key = `${a} ${b} ${t}`; if (cuts.has(key)) return cuts.get(key);
+    const [s, u] = [tags[a], tags[b]], from = near[a][s] - near[a][u], to = near[b][s] - near[b][u], w = Math.min(0.95, Math.max(0.05, from / (from - to) || 0.5));
+    const id = add(verts[a].map((c, q) => c + (verts[b][q] - c) * w), t); cuts.set(key, id); return id;
+  };
+  for (let f = 0; f < faces.length; f += 3) {
+    let [a, b, c] = faces.slice(f, f + 3);
+    if (tags[a] === tags[b] && tags[b] === tags[c]) { cut.push(a, b, c); continue; }
+    if (tags[a] !== tags[b] && tags[b] !== tags[c] && tags[a] !== tags[c]) {
+      const centre = [0, 1, 2].map((q) => (verts[a][q] + verts[b][q] + verts[c][q]) / 3);
+      for (const [p, q, r] of [[a, b, c], [b, c, a], [c, a, b]]) { const t = tags[p], m = add(centre, t); cut.push(p, mid(p, q, t), m, p, m, mid(p, r, t)); }
+      continue;
+    }
+    while (tags[b] !== tags[c]) [a, b, c] = [b, c, a]; // now a is the odd one out
+    const t = tags[a], u = tags[b], [p, q, r, s] = [mid(a, b, t), mid(a, c, t), mid(a, b, u), mid(a, c, u)];
+    cut.push(a, p, q, r, b, c, r, c, s);
+  }
+  faces.length = 0; for (const v of cut) faces.push(v);
+  const pos = new Int16Array(verts.length * 3), nor = new Int8Array(verts.length * 3), tag = Uint8Array.from(tags, (t) => (t === MUSCLES.length ? MUSCLES.indexOf('abdominals') : t)), shade = new Uint8Array(verts.length);
   verts.forEach(([x, y, z], v) => {
     const e = 0.0015, g = [field(x + e, y, z) - field(x - e, y, z), field(x, y + e, z) - field(x, y - e, z), field(x, y, z + e) - field(x, y, z - e)], l = len(...g) || 1, n = g.map((c) => c / l);
-    let dark = 0; for (const s of [0.008, 0.02, 0.045]) dark += Math.max(0, s - field(x + n[0] * s, y + n[1] * s, z + n[2] * s)) / s / 3;
+    let dark = 0; for (const s of [0.008, 0.02, 0.05]) dark += Math.max(0, s - field(x + n[0] * s, y + n[1] * s, z + n[2] * s)) / s / 3;
     pos.set([x, y, z].map((c) => Math.round(c * 16000)), v * 3); nor.set(n.map((c) => Math.round(c * 127)), v * 3);
-    tag[v] = owner(x, y, z); shade[v] = Math.round(255 * (1 - Math.min(1, dark)));
+    shade[v] = Math.round(255 * (1 - Math.min(1, dark)) * (border.has(v) ? 0.45 : 1));
   });
   if (verts.length > 65535) throw new Error('too many points');
   const b64 = (a) => Buffer.from(a.buffer).toString('base64');
